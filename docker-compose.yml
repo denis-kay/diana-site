@@ -1,0 +1,27 @@
+# Diana's site on Denis's VPS behind the existing Traefik (letsencrypt resolver).
+# REPO_URL = public repo with the static site files (index.html at root).
+services:
+  fetch:
+    image: alpine/git:latest
+    restart: "no"
+    entrypoint: ["sh", "-c", "rm -rf /tmp/s && git clone --depth 1 \"$$REPO_URL\" /tmp/s && rm -rf /tmp/s/.git && find /site -mindepth 1 -delete && cp -r /tmp/s/. /site/"]
+    environment:
+      - REPO_URL=${REPO_URL}
+    volumes:
+      - site:/site
+  web:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      fetch:
+        condition: service_completed_successfully
+    volumes:
+      - site:/usr/share/nginx/html:ro
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.diana.rule=Host(`krytchenko-art.com`) || Host(`www.krytchenko-art.com`)
+      - traefik.http.routers.diana.entrypoints=websecure
+      - traefik.http.routers.diana.tls.certresolver=letsencrypt
+      - traefik.http.services.diana.loadbalancer.server.port=80
+volumes:
+  site:
