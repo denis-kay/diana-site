@@ -23,5 +23,7 @@ services:
       - traefik.http.routers.diana.entrypoints=websecure
       - traefik.http.routers.diana.tls.certresolver=letsencrypt
       - traefik.http.services.diana.loadbalancer.server.port=80
+      - traefik.http.middlewares.diana-gz.compress=true
+      - traefik.http.routers.diana.middlewares=diana-gz
 volumes:
   site:
